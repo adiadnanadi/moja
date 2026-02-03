@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flashcards - Study Hub</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; }
+        .main-container { max-width: 600px; margin: 0 auto; padding: 2rem; }
+        .btn-back { background: rgba(255,255,255,0.2); color: white; border: none; }
+        .flashcard-container { perspective: 1000px; height: 350px; margin-bottom: 2rem; }
+        .flashcard { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform 0.6s; cursor: pointer; }
+        .flashcard.flipped { transform: rotateY(180deg); }
+        .flashcard-face { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; border-radius: 20px; display: flex; align-items: center; justify-content: center; padding: 2rem; text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,0.2); }
+        .flashcard-front { background: white; }
+        .flashcard-back { background: linear-gradient(135deg, #22c55e, #16a34a); color: white; transform: rotateY(180deg); }
+        .flashcard-content { font-size: 1.3rem; }
+        .card-counter { color: white; text-align: center; margin-bottom: 1rem; font-size: 1.1rem; }
+        .nav-buttons { display: flex; gap: 1rem; justify-content: center; }
+        .nav-buttons .btn { padding: 1rem 2rem; border-radius: 12px; }
+        .btn-nav { background: white; color: #6366f1; border: none; }
+        .btn-nav:hover { background: #f8fafc; }
+        .hint { color: rgba(255,255,255,0.7); text-align: center; margin-top: 1rem; }
+    </style>
+</head>
+<body>
+    <div class="main-container">
+        <a href="/" class="btn btn-back mb-4">
+            <i class="bi bi-arrow-left me-2"></i>Nazad
+        </a>
+        
+        <div class="card-counter">
+            <span id="currentCard">1</span> / <span id="totalCards">{{ cards|length }}</span>
+        </div>
+        
+        <div class="flashcard-container" onclick="flipCard()">
+            <div class="flashcard" id="flashcard">
+                <div class="flashcard-face flashcard-front">
+                    <div class="flashcard-content" id="frontContent"></div>
+                </div>
+                <div class="flashcard-face flashcard-back">
+                    <div class="flashcard-content" id="backContent"></div>
+                </div>
+            </div>
+        </div>
+        
+        <p class="hint"><i class="bi bi-hand-index"></i> Klikni karticu za okretanje</p>
+        
+        <div class="nav-buttons">
+            <button class="btn btn-nav" onclick="prevCard()">
+                <i class="bi bi-arrow-left me-2"></i>Prethodna
+            </button>
+            <button class="btn btn-nav" onclick="nextCard()">
+                Sljedeća<i class="bi bi-arrow-right ms-2"></i>
+            </button>
+        </div>
+    </div>
+    
+    <script>
+        const cards = {{ cards|tojson|safe }};
+        let currentIndex = 0;
+        
+        function showCard(index) {
+            const card = cards[index];
+            document.getElementById('frontContent').textContent = card.front;
+            document.getElementById('backContent').textContent = card.back;
+            document.getElementById('currentCard').textContent = index + 1;
+            document.getElementById('flashcard').classList.remove('flipped');
+        }
+        
+        function flipCard() {
+            document.getElementById('flashcard').classList.toggle('flipped');
+        }
+        
+        function nextCard() {
+            currentIndex = (currentIndex + 1) % cards.length;
+            showCard(currentIndex);
+        }
+        
+        function prevCard() {
+            currentIndex = (currentIndex - 1 + cards.length) % cards.length;
+            showCard(currentIndex);
+        }
+        
+        // Keyboard controls
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight') nextCard();
+            if (e.key === 'ArrowLeft') prevCard();
+            if (e.key === ' ') { e.preventDefault(); flipCard(); }
+        });
+        
+        showCard(0);
+    </script>
+</body>
+</html>

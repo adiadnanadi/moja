@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz - Study Hub</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; }
+        .main-container { max-width: 800px; margin: 0 auto; padding: 2rem; }
+        .card { border: none; border-radius: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.1); margin-bottom: 1.5rem; }
+        .question-card { transition: all 0.3s; }
+        .question-number { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+        .option { padding: 1rem; border: 2px solid #e2e8f0; border-radius: 12px; margin-bottom: 0.5rem; cursor: pointer; transition: all 0.2s; }
+        .option:hover { border-color: #6366f1; background: #f8fafc; }
+        .option.selected { border-color: #6366f1; background: #eef2ff; }
+        .option.correct { border-color: #22c55e; background: #f0fdf4; }
+        .option.incorrect { border-color: #ef4444; background: #fef2f2; }
+        .btn-submit { background: linear-gradient(135deg, #6366f1, #8b5cf6); border: none; padding: 1rem 3rem; font-size: 1.1rem; }
+        .result-card { text-align: center; }
+        .result-score { font-size: 4rem; font-weight: 700; }
+        .result-correct { color: #22c55e; }
+        .result-incorrect { color: #ef4444; }
+        .btn-back { background: rgba(255,255,255,0.2); color: white; border: none; }
+        .progress { height: 8px; border-radius: 4px; margin-bottom: 2rem; }
+    </style>
+</head>
+<body>
+    <div class="main-container">
+        <a href="/" class="btn btn-back mb-4">
+            <i class="bi bi-arrow-left me-2"></i>Nazad
+        </a>
+        
+        <div class="progress">
+            <div class="progress-bar bg-primary" id="progressBar" style="width: 0%"></div>
+        </div>
+        
+        <div id="quizContainer">
+            {% for q in questions %}
+            <div class="card question-card" data-question="{{ loop.index0 }}">
+                <div class="card-body p-4">
+                    <div class="d-flex align-items-start gap-3 mb-4">
+                        <div class="question-number">{{ loop.index }}</div>
+                        <h5 class="mb-0 pt-1">{{ q.pitanje }}</h5>
+                    </div>
+                    <div class="options">
+                        <div class="option" data-value="{{ q.a }}" onclick="selectOption(this, {{ loop.index0 }})">
+                            <strong>A)</strong> {{ q.a }}
+                        </div>
+                        <div class="option" data-value="{{ q.b }}" onclick="selectOption(this, {{ loop.index0 }})">
+                            <strong>B)</strong> {{ q.b }}
+                        </div>
+                        <div class="option" data-value="{{ q.c }}" onclick="selectOption(this, {{ loop.index0 }})">
+                            <strong>C)</strong> {{ q.c }}
+                        </div>
+                        <div class="option" data-value="{{ q.d }}" onclick="selectOption(this, {{ loop.index0 }})">
+                            <strong>D)</strong> {{ q.d }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+            
+            <div class="text-center">
+                <button class="btn btn-submit btn-lg text-white" onclick="submitQuiz()">
+                    <i class="bi bi-check-circle me-2"></i>Završi quiz
+                </button>
+            </div>
+        </div>
+        
+        <div id="resultContainer" style="display: none;">
+            <div class="card result-card">
+                <div class="card-body p-5">
+                    <h2 class="mb-4">Rezultat</h2>
+                    <div class="result-score" id="scoreDisplay">0%</div>
+                    <p class="lead mt-3">
+                        <span class="result-correct" id="correctCount">0</span> tačnih / 
+                        <span class="result-incorrect" id="incorrectCount">0</span> netačnih
+                    </p>
+                    <hr class="my-4">
+                    <div id="resultDetails"></div>
+                    <div class="mt-4">
+                        <a href="/" class="btn btn-primary btn-lg">
+                            <i class="bi bi-house me-2"></i>Početna
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const quizId = {{ quiz.id }};
+        const answers = {};
+        const totalQuestions = {{ questions|length }};
+        const correctAnswers = {{ questions|tojson|safe }};
+        
+        function selectOption(el, qIndex) {
+            const card = el.closest('.question-card');
+            card.querySelectorAll('.option').forEach(o => o.classList.remove('selected'));
+            el.classList.add('selected');
+            answers[qIndex] = el.dataset.value;
+            updateProgress();
+        }
+        
+        function updateProgress() {
+            const answered = Object.keys(answers).length;
+            const percent = (answered / totalQuestions) * 100;
+            document.getElementById('progressBar').style.width = percent + '%';
+        }
+        
+        function submitQuiz() {
+            fetch('/quiz/' + quizId + '/submit', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ answers: answers })
+            })
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('quizContainer').style.display = 'none';
+                document.getElementById('resultContainer').style.display = 'block';
+                
+                document.getElementById('scoreDisplay').textContent = data.score + '%';
+                document.getElementById('correctCount').textContent = data.correct;
+                document.getElementById('incorrectCount').textContent = data.total - data.correct;
+                
+                let detailsHtml = '';
+                data.results.forEach((r, i) => {
+                    const icon = r.is_correct ? '✅' : '❌';
+                    const cls = r.is_correct ? 'text-success' : 'text-danger';
+                    detailsHtml += `
+                        <div class="text-start p-3 border-bottom">
+                            <strong>${icon} ${i+1}. ${r.question}</strong><br>
+                            <small class="${cls}">Tvoj odgovor: ${r.your_answer || 'Nije odgovoreno'}</small><br>
+                            ${!r.is_correct ? `<small class="text-success">Tačan odgovor: ${r.correct_answer}</small>` : ''}
+                        </div>
+                    `;
+                });
+                document.getElementById('resultDetails').innerHTML = detailsHtml;
+            });
+        }
+    </script>
+</body>
+</html>
